@@ -1,0 +1,388 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // 2. Reusable Primitives
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isOwner(uid) {
+      return isVerified() && request.auth.uid == uid;
+    }
+
+    function isAdmin() {
+      return isVerified() && (
+        request.auth.token.email == 'ayanayanaftab777@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidPakistanCoord(lat, lng) {
+      return lat is number && lng is number && lat >= 22.0 && lat <= 38.0 && lng >= 60.0 && lng <= 78.5;
+    }
+
+    // 3. Entity Validation Blueprints
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['uid', 'displayName', 'defaultArea', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'defaultArea', 'createdAt', 'updatedAt'])
+        && data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128 && data.uid.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80
+        && data.defaultArea is string && data.defaultArea.size() <= 80
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidUserContact(data) {
+      return data.keys().hasAll(['ownerId', 'email', 'phone', 'defaultAddress', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'email', 'phone', 'defaultAddress', 'updatedAt'])
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 && data.ownerId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.email is string && data.email.size() <= 160
+        && data.phone is string && data.phone.size() <= 20 && data.phone.matches('^$|^[0-9+\\-\\s()]+$')
+        && data.defaultAddress is string && data.defaultAddress.size() <= 200
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidTankerOrder(data) {
+      return data.keys().hasAll([
+          'ownerId', 'ownerName', 'referenceCode', 'capacityGallons', 'waterType',
+          'urgency', 'deliverySlot', 'area', 'address', 'phone', 'landmark',
+          'notes', 'estimatedCost', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'ownerName', 'referenceCode', 'capacityGallons', 'waterType',
+          'urgency', 'deliverySlot', 'area', 'address', 'phone', 'landmark',
+          'notes', 'estimatedCost', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 && data.ownerId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.ownerName is string && data.ownerName.size() >= 1 && data.ownerName.size() <= 80
+        && data.referenceCode is string && data.referenceCode.size() >= 6 && data.referenceCode.size() <= 24 && data.referenceCode.matches('^TKR-[A-Z0-9\\-]+$')
+        && data.capacityGallons is int && (data.capacityGallons in [1000, 2000, 5000, 10000])
+        && data.waterType is string && (data.waterType in ['drinking', 'domestic'])
+        && data.urgency is string && (data.urgency in ['standard', 'urgent'])
+        && data.deliverySlot is string && (data.deliverySlot in ['asap', 'morning', 'afternoon', 'evening'])
+        && data.area is string && data.area.size() >= 2 && data.area.size() <= 80
+        && data.address is string && data.address.size() >= 5 && data.address.size() <= 200
+        && data.phone is string && data.phone.size() >= 7 && data.phone.size() <= 20 && data.phone.matches('^[0-9+\\-\\s()]+$')
+        && data.landmark is string && data.landmark.size() <= 160
+        && data.notes is string && data.notes.size() <= 400
+        && data.estimatedCost is int && data.estimatedCost >= 0 && data.estimatedCost <= 1000000
+        && data.status is string && (data.status in ['requested', 'confirmed', 'dispatched', 'delivered', 'cancelled'])
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidProblemReport(data) {
+      return data.keys().hasAll([
+          'ownerId', 'ownerName', 'referenceCode', 'category', 'priority',
+          'title', 'description', 'city', 'area', 'address', 'phone',
+          'lat', 'lng', 'aiSeverityScore', 'aiCritique',
+          'status', 'resolutionNote', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'ownerName', 'referenceCode', 'category', 'priority',
+          'title', 'description', 'city', 'area', 'address', 'phone',
+          'lat', 'lng', 'aiSeverityScore', 'aiCritique',
+          'status', 'resolutionNote', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 && data.ownerId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.ownerName is string && data.ownerName.size() >= 1 && data.ownerName.size() <= 80
+        && data.referenceCode is string && data.referenceCode.size() >= 6 && data.referenceCode.size() <= 24 && data.referenceCode.matches('^RPT-[A-Z0-9\\-]+$')
+        && data.category is string && (data.category in [
+          'water_leakage', 'broken_pipeline', 'no_water', 'drainage',
+          'road_damage', 'street_light', 'garbage', 'electricity'
+        ])
+        && data.priority is string && (data.priority in ['low', 'medium', 'high', 'emergency'])
+        && data.title is string && data.title.size() >= 3 && data.title.size() <= 120
+        && data.description is string && data.description.size() >= 5 && data.description.size() <= 800
+        && data.city is string && data.city.size() >= 2 && data.city.size() <= 60
+        && data.area is string && data.area.size() >= 2 && data.area.size() <= 80
+        && data.address is string && data.address.size() >= 5 && data.address.size() <= 200
+        && data.phone is string && data.phone.size() >= 7 && data.phone.size() <= 20 && data.phone.matches('^[0-9+\\-\\s()]+$')
+        && isValidPakistanCoord(data.lat, data.lng)
+        && data.aiSeverityScore is int && data.aiSeverityScore >= 0 && data.aiSeverityScore <= 10
+        && data.aiCritique is string && data.aiCritique.size() <= 500
+        && data.status is string && (data.status in ['open', 'in_progress', 'resolved', 'closed'])
+        && data.resolutionNote is string && data.resolutionNote.size() <= 400
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPublicProblemPin(data) {
+      return data.keys().hasAll([
+          'ownerId', 'referenceCode', 'category', 'priority', 'title',
+          'city', 'area', 'lat', 'lng', 'aiSeverityScore', 'aiCritique',
+          'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'referenceCode', 'category', 'priority', 'title',
+          'city', 'area', 'lat', 'lng', 'aiSeverityScore', 'aiCritique',
+          'status', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 && data.ownerId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.referenceCode is string && data.referenceCode.size() >= 6 && data.referenceCode.size() <= 24 && data.referenceCode.matches('^RPT-[A-Z0-9\\-]+$')
+        && data.category is string && (data.category in [
+          'water_leakage', 'broken_pipeline', 'no_water', 'drainage',
+          'road_damage', 'street_light', 'garbage', 'electricity'
+        ])
+        && data.priority is string && (data.priority in ['low', 'medium', 'high', 'emergency'])
+        && data.title is string && data.title.size() >= 3 && data.title.size() <= 120
+        && data.city is string && data.city.size() >= 2 && data.city.size() <= 60
+        && data.area is string && data.area.size() >= 2 && data.area.size() <= 80
+        && isValidPakistanCoord(data.lat, data.lng)
+        && data.aiSeverityScore is int && data.aiSeverityScore >= 0 && data.aiSeverityScore <= 10
+        && data.aiCritique is string && data.aiCritique.size() <= 500
+        && data.status is string && (data.status in ['open', 'in_progress', 'resolved', 'closed'])
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // 4. Admins Collection (Read-only sentinel; never client-writable)
+    match /admins/{adminUid} {
+      allow get: if isValidId(adminUid) && isOwner(adminUid);
+      allow list, create, update, delete: if false;
+    }
+
+    // 5. Users Profile (Non-PII)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if isVerified()
+        && isValidId(userId)
+        && isValidUserProfile(incoming())
+        && incoming().uid == userId
+        && request.auth.uid == userId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerified()
+        && isValidId(userId)
+        && isValidUserProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (
+            isOwner(userId)
+            && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'defaultArea', 'updatedAt'])
+          )
+        );
+
+      allow delete: if false;
+
+      // 6. Isolated Private PII Contact Info
+      match /private/{docId} {
+        allow get: if isValidId(userId) && isValidId(docId) && docId == 'contact' && (isOwner(userId) || isAdmin());
+        allow list: if false;
+
+        allow create: if isVerified()
+          && isValidId(userId)
+          && isValidId(docId)
+          && docId == 'contact'
+          && isValidUserContact(incoming())
+          && incoming().ownerId == userId
+          && request.auth.uid == userId
+          && incoming().updatedAt == request.time;
+
+        allow update: if isVerified()
+          && isValidId(userId)
+          && isValidId(docId)
+          && docId == 'contact'
+          && isValidUserContact(incoming())
+          && incoming().ownerId == existing().ownerId
+          && incoming().updatedAt == request.time
+          && (
+            isAdmin() ||
+            (
+              isOwner(userId)
+              && incoming().diff(existing()).affectedKeys().hasOnly(['email', 'phone', 'defaultAddress', 'updatedAt'])
+            )
+          );
+
+        allow delete: if false;
+      }
+    }
+
+    // 7. Water Tanker Orders
+    match /tankerOrders/{orderId} {
+      allow get: if isValidId(orderId) && isVerified() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isVerified() && (existing().ownerId == request.auth.uid || isAdmin());
+
+      allow create: if isVerified()
+        && isValidId(orderId)
+        && isValidTankerOrder(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().status == 'requested'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerified()
+        && isValidId(orderId)
+        && isValidTankerOrder(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().referenceCode == existing().referenceCode
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (
+            isAdmin()
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'notes', 'deliverySlot', 'urgency', 'estimatedCost', 'updatedAt'])
+          ) ||
+          (
+            existing().ownerId == request.auth.uid
+            && existing().status == 'requested'
+            && incoming().status == 'requested'
+            && incoming().diff(existing()).affectedKeys().hasOnly(['deliverySlot', 'area', 'address', 'phone', 'landmark', 'notes', 'urgency', 'estimatedCost', 'updatedAt'])
+          ) ||
+          (
+            existing().ownerId == request.auth.uid
+            && (existing().status in ['requested', 'confirmed'])
+            && incoming().status == 'cancelled'
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'notes', 'updatedAt'])
+          ) ||
+          (
+            existing().ownerId == request.auth.uid
+            && existing().status == 'dispatched'
+            && incoming().status == 'delivered'
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+          )
+        );
+
+      allow delete: if isValidId(orderId) && isVerified() && (
+        isAdmin() ||
+        (existing().ownerId == request.auth.uid && existing().status == 'requested')
+      );
+    }
+
+    // 8. Civic Problem Reports (PII-protected owner/admin)
+    match /problemReports/{reportId} {
+      allow get: if isValidId(reportId) && isVerified() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isVerified() && (existing().ownerId == request.auth.uid || isAdmin());
+
+      allow create: if isVerified()
+        && isValidId(reportId)
+        && isValidProblemReport(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().status == 'open'
+        && incoming().resolutionNote == ''
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerified()
+        && isValidId(reportId)
+        && isValidProblemReport(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().referenceCode == existing().referenceCode
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (
+            isAdmin()
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'priority', 'resolutionNote', 'updatedAt'])
+          ) ||
+          (
+            existing().ownerId == request.auth.uid
+            && existing().status == 'open'
+            && incoming().status == 'open'
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'title', 'description', 'category', 'priority', 'city', 'area',
+              'address', 'phone', 'lat', 'lng', 'aiSeverityScore', 'aiCritique', 'updatedAt'
+            ])
+          ) ||
+          (
+            existing().ownerId == request.auth.uid
+            && (existing().status in ['open', 'in_progress'])
+            && (incoming().status in ['resolved', 'closed'])
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'resolutionNote', 'updatedAt'])
+          ) ||
+          (
+            existing().ownerId == request.auth.uid
+            && existing().status == 'resolved'
+            && incoming().status == 'closed'
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'resolutionNote', 'updatedAt'])
+          )
+        );
+
+      allow delete: if isValidId(reportId) && isVerified() && (
+        isAdmin() ||
+        (existing().ownerId == request.auth.uid && existing().status == 'open')
+      );
+    }
+
+    // 9. Public Problem Pins (PII-free map projection for live Pakistan Google Map & charts)
+    match /publicProblemPins/{pinId} {
+      allow get: if isValidId(pinId) && isVerified();
+      allow list: if isVerified() && (existing().status in ['open', 'in_progress', 'resolved', 'closed']);
+
+      allow create: if isVerified()
+        && isValidId(pinId)
+        && isValidPublicProblemPin(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().status == 'open'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerified()
+        && isValidId(pinId)
+        && isValidPublicProblemPin(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().referenceCode == existing().referenceCode
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (
+            isAdmin()
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'priority', 'updatedAt'])
+          ) ||
+          (
+            existing().ownerId == request.auth.uid
+            && existing().status == 'open'
+            && incoming().status == 'open'
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'title', 'category', 'priority', 'city', 'area', 'lat', 'lng', 'aiSeverityScore', 'aiCritique', 'updatedAt'
+            ])
+          ) ||
+          (
+            existing().ownerId == request.auth.uid
+            && (existing().status in ['open', 'in_progress'])
+            && (incoming().status in ['resolved', 'closed'])
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+          ) ||
+          (
+            existing().ownerId == request.auth.uid
+            && existing().status == 'resolved'
+            && incoming().status == 'closed'
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+          )
+        );
+
+      allow delete: if isValidId(pinId) && isVerified() && (
+        isAdmin() ||
+        (existing().ownerId == request.auth.uid && existing().status == 'open')
+      );
+    }
+  }
+}

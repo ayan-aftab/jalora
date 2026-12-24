@@ -1,0 +1,234 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Public-safe basic user profile without sensitive PII.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "defaultArea": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "defaultArea", "createdAt", "updatedAt"]
+    },
+    "UserContact": {
+      "title": "UserContact",
+      "description": "Private PII contact information isolated to the account owner and admin.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "phone": {
+          "type": "string",
+          "maxLength": 20,
+          "pattern": "^$|^[0-9+\\-\\s()]+$"
+        },
+        "defaultAddress": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "email", "phone", "defaultAddress", "updatedAt"]
+    },
+    "TankerOrder": {
+      "title": "TankerOrder",
+      "description": "A water tanker delivery booking placed by a resident.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "referenceCode": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 24,
+          "pattern": "^TKR-[A-Z0-9\\-]+$"
+        },
+        "capacityGallons": { "type": "number", "enum": [1000, 2000, 5000, 10000] },
+        "waterType": { "type": "string", "enum": ["drinking", "domestic"] },
+        "urgency": { "type": "string", "enum": ["standard", "urgent"] },
+        "deliverySlot": { "type": "string", "enum": ["asap", "morning", "afternoon", "evening"] },
+        "area": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "address": { "type": "string", "minLength": 5, "maxLength": 200 },
+        "phone": { "type": "string", "minLength": 7, "maxLength": 20, "pattern": "^[0-9+\\-\\s()]+$" },
+        "landmark": { "type": "string", "maxLength": 160 },
+        "notes": { "type": "string", "maxLength": 400 },
+        "estimatedCost": { "type": "number" },
+        "status": { "type": "string", "enum": ["requested", "confirmed", "dispatched", "delivered", "cancelled"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId", "ownerName", "referenceCode", "capacityGallons", "waterType",
+        "urgency", "deliverySlot", "area", "address", "phone", "landmark",
+        "notes", "estimatedCost", "status", "createdAt", "updatedAt"
+      ]
+    },
+    "ProblemReport": {
+      "title": "ProblemReport",
+      "description": "A civic utility problem or maintenance report with Pakistan city coordinates and Gemini photo criticality analysis.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "referenceCode": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 24,
+          "pattern": "^RPT-[A-Z0-9\\-]+$"
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "water_leakage", "broken_pipeline", "no_water", "drainage",
+            "road_damage", "street_light", "garbage", "electricity"
+          ]
+        },
+        "priority": { "type": "string", "enum": ["low", "medium", "high", "emergency"] },
+        "title": { "type": "string", "minLength": 3, "maxLength": 120 },
+        "description": { "type": "string", "minLength": 5, "maxLength": 800 },
+        "city": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "area": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "address": { "type": "string", "minLength": 5, "maxLength": 200 },
+        "phone": { "type": "string", "minLength": 7, "maxLength": 20, "pattern": "^[0-9+\\-\\s()]+$" },
+        "lat": { "type": "number" },
+        "lng": { "type": "number" },
+        "aiSeverityScore": { "type": "number" },
+        "aiCritique": { "type": "string", "maxLength": 500 },
+        "status": { "type": "string", "enum": ["open", "in_progress", "resolved", "closed"] },
+        "resolutionNote": { "type": "string", "maxLength": 400 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId", "ownerName", "referenceCode", "category", "priority",
+        "title", "description", "city", "area", "address", "phone",
+        "lat", "lng", "aiSeverityScore", "aiCritique",
+        "status", "resolutionNote", "createdAt", "updatedAt"
+      ]
+    },
+    "PublicProblemPin": {
+      "title": "PublicProblemPin",
+      "description": "PII-free map pin projection visible to signed-in residents for live Pakistan civic map and city analytics.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "referenceCode": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 24,
+          "pattern": "^RPT-[A-Z0-9\\-]+$"
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "water_leakage", "broken_pipeline", "no_water", "drainage",
+            "road_damage", "street_light", "garbage", "electricity"
+          ]
+        },
+        "priority": { "type": "string", "enum": ["low", "medium", "high", "emergency"] },
+        "title": { "type": "string", "minLength": 3, "maxLength": 120 },
+        "city": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "area": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "lat": { "type": "number" },
+        "lng": { "type": "number" },
+        "aiSeverityScore": { "type": "number" },
+        "aiCritique": { "type": "string", "maxLength": 500 },
+        "status": { "type": "string", "enum": ["open", "in_progress", "resolved", "closed"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId", "referenceCode", "category", "priority", "title",
+        "city", "area", "lat", "lng", "aiSeverityScore", "aiCritique",
+        "status", "createdAt", "updatedAt"
+      ]
+    },
+    "AdminMarker": {
+      "title": "AdminMarker",
+      "description": "Server-managed marker document granting administrator role.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        }
+      },
+      "required": ["uid"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Basic resident display profile keyed by Firebase Auth UID."
+    },
+    "/users/{userId}/private/contact": {
+      "schema": { "$ref": "#/entities/UserContact" },
+      "description": "Private PII contact details restricted to owner and admin."
+    },
+    "/tankerOrders/{orderId}": {
+      "schema": { "$ref": "#/entities/TankerOrder" },
+      "description": "Water tanker booking orders owned by residents."
+    },
+    "/problemReports/{reportId}": {
+      "schema": { "$ref": "#/entities/ProblemReport" },
+      "description": "Full civic utility problem reports (PII restricted to owner/admin)."
+    },
+    "/publicProblemPins/{pinId}": {
+      "schema": { "$ref": "#/entities/PublicProblemPin" },
+      "description": "PII-free map pin projection for the live Pakistan civic problem map."
+    },
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminMarker" },
+      "description": "Read-only admin role marker collection."
+    }
+  }
+}

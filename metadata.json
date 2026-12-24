@@ -1,0 +1,6 @@
+{
+  "name": "PaniSewa",
+  "description": "Mobile-first water tanker booking, civic problem reporting, and unified Total Reports tracking app with offline PWA support.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
